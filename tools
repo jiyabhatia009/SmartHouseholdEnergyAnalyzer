@@ -1,0 +1,16 @@
+"""Creates a SYNTHETIC file in the UCI format, only for testing when you have no internet.
+Usage: python tools/make_demo_data.py   (writes data/demo_power.txt). Do not report results from it as real."""
+import numpy as np, pandas as pd
+rng = np.random.default_rng(0)
+idx = pd.date_range("2007-01-01", periods=60 * 24 * 500, freq="min")
+h, doy, dow = idx.hour, idx.dayofyear, idx.dayofweek
+kw = 0.6 + 0.5 * np.cos(2 * np.pi * (doy - 15) / 365) + 0.6 * ((h >= 18) & (h <= 22)) + 0.3 * (dow >= 5) \
+     + rng.normal(0, 0.1, len(idx))
+kw = np.clip(kw, 0.1, None)
+df = pd.DataFrame({"Date": idx.strftime("%d/%m/%Y"), "Time": idx.strftime("%H:%M:%S"),
+                   "Global_active_power": kw.round(3), "Global_reactive_power": 0.1, "Voltage": 240, "Global_intensity": 3,
+                   "Sub_metering_1": (rng.random(len(idx)) < 0.05) * 20, "Sub_metering_2": (rng.random(len(idx)) < 0.05) * 15,
+                   "Sub_metering_3": np.clip(kw * 6, 0, None).round()})
+df.loc[rng.choice(len(df), 3000, replace=False), "Global_active_power"] = np.nan
+df.to_csv("data/demo_power.txt", sep=";", index=False, na_rep="?")
+print("written data/demo_power.txt")
